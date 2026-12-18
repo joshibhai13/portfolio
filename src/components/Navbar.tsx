@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { sectionMeta, viewerProfiles, type ProfileId, type SectionId } from '../data/portfolio';
+import type { FridayTargetSection } from '../data/fridayData';
 import { useSmoothScroll } from '../hooks/smoothScroll';
 import { SeriesMark } from './Poster';
 import { ProfileAvatar } from './ProfileSelector';
 import { EASE } from './fx';
 
-export default function Navbar({ order, profileId, onSwitch }: { order: SectionId[]; profileId: ProfileId; onSwitch: (id: ProfileId) => void }) {
+export default function Navbar({
+  order,
+  profileId,
+  onSwitch,
+  onOpenFriday,
+}: {
+  order: SectionId[];
+  profileId: ProfileId;
+  onSwitch: (id: ProfileId) => void;
+  onOpenFriday: (section: FridayTargetSection) => void;
+}) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -51,7 +62,7 @@ export default function Navbar({ order, profileId, onSwitch }: { order: SectionI
     scrollTo(`#${id}`, { offset: id === 'top' ? 0 : -64 });
   };
 
-  const current = viewerProfiles.find((p) => p.id === profileId)!;
+  const current = viewerProfiles.find((p) => p.id === profileId) ?? viewerProfiles[0];
 
   return (
     <motion.header
@@ -60,15 +71,15 @@ export default function Navbar({ order, profileId, onSwitch }: { order: SectionI
       transition={{ duration: 0.45, ease: EASE }}
     >
       <div
-        className={`gutter flex h-16 items-center justify-between gap-6 transition-[background,backdrop-filter] duration-500 md:h-[72px] ${
+        className={`gutter flex h-16 items-center justify-between gap-4 transition-[background,backdrop-filter] duration-500 md:h-[72px] ${
           solid || mobileNav ? 'bg-ink/80 backdrop-blur-xl' : 'bg-gradient-to-b from-black/80 to-transparent'
         }`}
       >
-        <div className="flex items-center gap-8 lg:gap-10">
+        <div className="flex items-center gap-7 lg:gap-9">
           <button type="button" onClick={() => go('top')} className="text-[22px]" aria-label="Back to top">
             <SeriesMark />
           </button>
-          <nav className="hidden items-center gap-6 lg:flex" aria-label="Sections">
+          <nav className="hidden items-center gap-5 lg:flex xl:gap-6" aria-label="Sections">
             <NavLink label="Home" active={active === 'top'} onClick={() => go('top')} />
             {order.map((id) => (
               <NavLink key={id} label={sectionMeta[id].nav} active={active === id} onClick={() => go(id)} />
@@ -76,11 +87,22 @@ export default function Navbar({ order, profileId, onSwitch }: { order: SectionI
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            data-cursor="play"
+            onClick={() => {
+              setMobileNav(false);
+              onOpenFriday('overview');
+            }}
+            className="hidden items-center gap-1.5 rounded-full border border-[#38e8ff]/40 bg-[#051a26]/80 px-3.5 py-1.5 text-xs font-semibold tracking-[0.12em] text-[#8ef6ff] transition hover:border-[#38e8ff] hover:bg-[#082d42] sm:inline-flex"
+          >
+            <span>⚡</span> F.R.I.D.A.Y.
+          </button>
           <button
             type="button"
             onClick={() => go('contact')}
-            className="hidden rounded-full border border-white/15 px-4 py-1.5 text-xs font-semibold tracking-[0.14em] text-bone transition hover:border-crimson-2 hover:text-crimson-2 sm:block"
+            className="hidden rounded-full border border-white/15 px-4 py-1.5 text-xs font-semibold tracking-[0.14em] text-bone transition hover:border-crimson-2 hover:text-crimson-2 md:block"
           >
             LET&apos;S BUILD
           </button>
@@ -154,6 +176,17 @@ export default function Navbar({ order, profileId, onSwitch }: { order: SectionI
             exit={{ clipPath: 'inset(0 0 100% 0)' }}
             transition={{ duration: 0.45, ease: EASE }}
           >
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNav(false);
+                onOpenFriday('overview');
+              }}
+              className="mb-2 mt-1 flex w-full items-center justify-between rounded-xl border border-[#38e8ff]/35 bg-[#051a26] px-4 py-3 text-left font-display text-2xl tracking-wide text-[#8ef6ff]"
+            >
+              <span>⚡ F.R.I.D.A.Y. Showcase</span>
+              <span className="text-base">→</span>
+            </button>
             {[{ id: 'top', label: 'Home' }, ...order.map((id) => ({ id, label: sectionMeta[id].nav })), { id: 'contact', label: "Let's Build" }].map((l, i) => (
               <motion.button
                 key={l.id}
@@ -162,7 +195,7 @@ export default function Navbar({ order, profileId, onSwitch }: { order: SectionI
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.05 * i }}
-                className={`block w-full py-3 text-left font-display text-3xl tracking-wide ${active === l.id ? 'text-crimson-2' : 'text-bone'}`}
+                className={`block w-full py-2.5 text-left font-display text-3xl tracking-wide ${active === l.id ? 'text-crimson-2' : 'text-bone'}`}
               >
                 {l.label}
               </motion.button>

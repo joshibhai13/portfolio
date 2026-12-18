@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { projects, type Project } from '../data/portfolio';
+import type { FridayTargetSection } from '../data/fridayData';
 import { useScrollLock } from '../hooks/smoothScroll';
 import { EASE, Magnetic } from './fx';
 import { ProjectArt } from './Poster';
@@ -10,10 +11,21 @@ const block = {
   show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.7, ease: EASE } },
 };
 
-export default function ProjectModal({ project, onClose, onSwitch }: { project: Project; onClose: () => void; onSwitch: (p: Project) => void }) {
+export default function ProjectModal({
+  project,
+  onClose,
+  onSwitch,
+  onOpenFriday,
+}: {
+  project: Project;
+  onClose: () => void;
+  onSwitch: (p: Project) => void;
+  onOpenFriday?: (section: FridayTargetSection) => void;
+}) {
   useScrollLock(true);
   const scroller = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const isFlagship = Boolean(project.flagship && onOpenFriday);
 
   useEffect(() => {
     const prevFocus = document.activeElement as HTMLElement | null;
@@ -66,8 +78,11 @@ export default function ProjectModal({ project, onClose, onSwitch }: { project: 
               ✕
             </button>
             <div className="absolute inset-x-0 bottom-0 px-5 pb-6 sm:px-10">
-              <motion.p className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-[0.34em] text-bone/80" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
-                <span className="font-display text-xl tracking-normal text-crimson-2">S</span> ORIGINAL
+              <motion.p className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-[0.34em] text-bone/85" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+                <span className={`font-display text-xl tracking-normal ${isFlagship ? 'text-[#38e8ff]' : 'text-crimson-2'}`}>
+                  {isFlagship ? '★' : 'S'}
+                </span>
+                {isFlagship ? 'FLAGSHIP ORIGINAL' : 'ORIGINAL'}
               </motion.p>
               <motion.h2
                 id={`title-${project.id}-modal`}
@@ -77,6 +92,7 @@ export default function ProjectModal({ project, onClose, onSwitch }: { project: 
               >
                 {project.title}
               </motion.h2>
+              {project.tagline && <p className="mt-2 text-xs font-semibold uppercase tracking-[0.28em] text-[#9cf8ff] sm:text-sm">{project.tagline}</p>}
             </div>
           </div>
 
@@ -91,33 +107,88 @@ export default function ProjectModal({ project, onClose, onSwitch }: { project: 
               {project.logline}
             </motion.p>
 
-            {project.github && (
-              <motion.div variants={block} className="mt-6 flex flex-wrap gap-3">
+            {project.evolutionNote && (
+              <motion.p variants={block} className="mt-3 rounded-xl border border-[#38e8ff]/20 bg-[#051824]/70 px-4 py-3 text-sm leading-relaxed text-[#bceeff]">
+                {project.evolutionNote}
+              </motion.p>
+            )}
+
+            <motion.div variants={block} className="mt-6 flex flex-wrap gap-3">
+              {isFlagship && onOpenFriday && (
+                <>
+                  <Magnetic>
+                    <button
+                      type="button"
+                      data-cursor="play"
+                      onClick={() => {
+                        onClose();
+                        onOpenFriday('trailer');
+                      }}
+                      className="flex min-h-12 items-center gap-2 rounded-md bg-[#38e8ff] px-6 text-[15px] font-bold text-[#020912] transition hover:bg-[#8ef6ff]"
+                    >
+                      ▶ Watch Trailer
+                    </button>
+                  </Magnetic>
+                  <Magnetic>
+                    <button
+                      type="button"
+                      data-cursor="play"
+                      onClick={() => {
+                        onClose();
+                        onOpenFriday('simulator');
+                      }}
+                      className="flex min-h-12 items-center gap-2 rounded-md border border-[#38e8ff]/45 bg-[#072133] px-5 text-[15px] font-semibold text-bone transition hover:border-[#38e8ff]"
+                    >
+                      Try Interactive Demo
+                    </button>
+                  </Magnetic>
+                  <Magnetic>
+                    <button
+                      type="button"
+                      data-cursor="view"
+                      onClick={() => {
+                        onClose();
+                        onOpenFriday('architecture');
+                      }}
+                      className="flex min-h-12 items-center gap-2 rounded-md border border-white/25 bg-white/5 px-5 text-[15px] font-semibold text-bone transition hover:border-bone"
+                    >
+                      Explore Architecture
+                    </button>
+                  </Magnetic>
+                </>
+              )}
+              {project.github && (
                 <Magnetic>
                   <a
                     href={project.github}
                     target="_blank"
                     rel="noreferrer"
                     data-cursor="link"
-                    className="flex min-h-12 items-center gap-2 rounded-md bg-bone px-6 text-[15px] font-bold text-ink transition hover:bg-white"
+                    className={`flex min-h-12 items-center gap-2 rounded-md px-6 text-[15px] font-bold transition ${
+                      isFlagship
+                        ? 'border border-white/20 text-bone hover:border-white/50 hover:bg-white/10'
+                        : 'bg-bone text-ink hover:bg-white'
+                    }`}
                   >
                     GitHub ↗
                   </a>
                 </Magnetic>
-              </motion.div>
-            )}
+              )}
+            </motion.div>
 
-            {/* impact */}
+            {/* highlights */}
             <motion.section variants={block} className="mt-12">
-              <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.3em] text-crimson-2">Result / Impact</h3>
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 sm:grid-cols-3 lg:grid-cols-5">
+              <h3 className={`mb-4 text-[11px] font-bold uppercase tracking-[0.3em] ${isFlagship ? 'text-[#38e8ff]' : 'text-crimson-2'}`}>
+                {isFlagship ? 'Verified Engineering Specs' : 'Result / Impact'}
+              </h3>
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/10 sm:grid-cols-3 lg:grid-cols-4">
                 {project.metrics.map((m, i) => (
                   <motion.div
                     key={m.label}
                     className="bg-ink p-4 sm:p-5"
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.5 + i * 0.07, duration: 0.5, ease: EASE }}
+                    transition={{ delay: 0.4 + i * 0.06, duration: 0.5, ease: EASE }}
                   >
                     <p className="font-display text-4xl leading-none text-bone sm:text-5xl" style={{ color: i === 0 ? project.palette.accent : undefined }}>
                       {m.value}
@@ -130,7 +201,9 @@ export default function ProjectModal({ project, onClose, onSwitch }: { project: 
 
             <div className="mt-12 grid gap-10 lg:grid-cols-[3fr_2fr]">
               <motion.section variants={block}>
-                <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.3em] text-crimson-2">My Contribution</h3>
+                <h3 className={`mb-4 text-[11px] font-bold uppercase tracking-[0.3em] ${isFlagship ? 'text-[#38e8ff]' : 'text-crimson-2'}`}>
+                  My Contribution
+                </h3>
                 <ul className="space-y-4">
                   {project.build.map((b) => (
                     <li key={b} className="flex gap-3 text-[15px] leading-relaxed text-bone/85">
@@ -142,7 +215,9 @@ export default function ProjectModal({ project, onClose, onSwitch }: { project: 
               </motion.section>
               <div className="space-y-10">
                 <motion.section variants={block}>
-                  <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.3em] text-crimson-2">Tech Stack</h3>
+                  <h3 className={`mb-4 text-[11px] font-bold uppercase tracking-[0.3em] ${isFlagship ? 'text-[#38e8ff]' : 'text-crimson-2'}`}>
+                    Tech Stack
+                  </h3>
                   <div className="flex flex-wrap gap-2">
                     {project.stack.map((t) => (
                       <span key={t} className="glass rounded-full px-3 py-1.5 text-sm font-medium text-bone">
@@ -152,11 +227,13 @@ export default function ProjectModal({ project, onClose, onSwitch }: { project: 
                   </div>
                 </motion.section>
                 <motion.section variants={block}>
-                  <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.3em] text-crimson-2">Key Features</h3>
+                  <h3 className={`mb-4 text-[11px] font-bold uppercase tracking-[0.3em] ${isFlagship ? 'text-[#38e8ff]' : 'text-crimson-2'}`}>
+                    Key Capabilities
+                  </h3>
                   <ul className="space-y-2.5">
                     {project.features.map((f) => (
                       <li key={f} className="flex items-start gap-3 text-sm text-bone/85">
-                        <span className="text-crimson-2">✓</span>
+                        <span style={{ color: project.palette.accent }}>✓</span>
                         {f}
                       </li>
                     ))}

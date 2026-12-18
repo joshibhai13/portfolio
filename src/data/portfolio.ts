@@ -1,8 +1,8 @@
-
 export type Palette = { from: string; via: string; to: string; accent: string };
 
 const jade: Palette = { from: '#02120b', via: '#064228', to: '#03140c', accent: '#10b981' };
 const ocean: Palette = { from: '#04121f', via: '#0f4c6e', to: '#05080d', accent: '#4cc9ff' };
+const cyanCore: Palette = { from: '#020b12', via: '#084b68', to: '#02060b', accent: '#38e8ff' };
 const amber: Palette = { from: '#1a0d02', via: '#8a4a07', to: '#0a0806', accent: '#ffb547' };
 const crimson: Palette = { from: '#2a0610', via: '#7a0f24', to: '#0b0710', accent: '#ff3d5a' };
 const violet: Palette = { from: '#13051a', via: '#511075', to: '#0e0414', accent: '#a742f5' };
@@ -13,9 +13,10 @@ export const profile = {
   firstName: 'PRUTHVI',
   seriesTag: 'THE SERIES',
   originalLabel: 'A JOSHI ORIGINAL',
-  role: 'AI & Full-Stack Developer',
+  role: 'AI Platform Engineer & Full-Stack Developer',
   tagline: ['AI / ML', 'Python', 'Full-Stack'],
-  intro: 'A results-driven AI Platform Engineer and Full Stack Developer with experience building intelligent, scalable systems across AI, LLMs, Computer Vision, Automation, IoT, and Web Development.',
+  intro:
+    'A results-driven AI Platform Engineer and Full Stack Developer with experience building intelligent, scalable systems across AI, LLMs, Computer Vision, Automation, IoT, and Web Development.',
   location: 'Ahmedabad, Gujarat',
   email: 'pruthvijsh09@gmail.com',
   links: {
@@ -25,10 +26,11 @@ export const profile = {
   resumePdf: '/portfolio/assets/Pruthvi_Joshi_Resume.pdf',
   portrait: {
     src: '/portfolio/assets/portrait-720.webp',
-    srcSet: '/portfolio/assets/portrait-420.webp 420w, /portfolio/assets/portrait-720.webp 720w, /portfolio/assets/portrait-1100.webp 1100w',
+    srcSet:
+      '/portfolio/assets/portrait-420.webp 420w, /portfolio/assets/portrait-720.webp 720w, /portfolio/assets/portrait-1100.webp 1100w',
     alt: 'Portrait of Pruthvi Joshi',
   },
-  interests: ['System Design', 'Machine Learning', 'Computer Vision'],
+  interests: ['Multimodal AI Systems', 'Computer Vision', 'Desktop Automation', 'Brain-Computer Interfaces'],
 };
 
 export const education = [
@@ -37,14 +39,14 @@ export const education = [
     place: 'Gujarat',
     degree: 'Bachelor of Technology — Computer Science & Design',
     period: '2023 — 2026',
-    score: '',
+    score: 'CS & Design',
   },
   {
     school: 'Sir Bhavsinhji Polytechnic Institute',
     place: 'Gujarat',
     degree: 'Diploma — Information Technology',
     period: '2020 — 2023',
-    score: '',
+    score: 'IT Diploma',
   },
 ];
 
@@ -77,44 +79,55 @@ export type Metric = { value: string; label: string };
 
 export type Project = {
   id: string;
+  flagship?: boolean;
   title: string;
+  tagline?: string;
   year: string;
   genre: string;
   logline: string;
+  evolutionNote?: string;
   stack: string[];
   build: string[];
   features: string[];
   metrics: Metric[];
   github?: string;
   palette: Palette;
-  motif: 'shield' | 'flow' | 'tenants';
+  motif: 'friday' | 'shield' | 'flow' | 'tenants';
 };
 
 export const projects: Project[] = [
   {
-    id: 'ai-assistant',
-    title: 'Self-Building AI Assistant',
-    year: '2025',
-    genre: 'AI • NLP • Python',
-    logline: 'An AI-powered Voice Assistant with self-extensible architecture.',
-    stack: ['Python', 'NLP', 'LLM', 'PyQt5'],
+    id: 'friday',
+    flagship: true,
+    title: 'F.R.I.D.A.Y.',
+    tagline: 'Your voice. Your screen. Your AI.',
+    year: '2025 — 2026',
+    genre: 'Flagship • Multimodal AI • Vision • Windows Automation',
+    logline:
+      'An intelligent multimodal desktop assistant that understands natural language, observes your screen and performs actions across Windows applications. Built with real-time conversational AI, computer vision, local language models and desktop automation.',
+    evolutionNote:
+      'Evolution of the Self-Building AI Assistant: expands the initial Python/PyQt5 voice assistant into a live screen-aware desktop agent (v3.5) with Gemini Live streaming, local quantized GGUF models, Windows UIA + RapidOCR grounding, YOLOv8/InsightFace vision, SQLite memory, and a mobile remote HUD.',
+    stack: ['Python 3.10', 'PyQt5', 'Gemini Live', 'GGUF / Qwen / GUI-Owl', 'Windows UIA + RapidOCR', 'YOLOv8 + InsightFace', 'Whisper', 'Flask'],
     build: [
-      'Developed an AI-powered Voice Assistant using Python, integrating NLP, Large Language Models (LLMs), Speech Recognition, and Neural Text-to-Speech for intelligent voice-based interactions.',
-      'Built a modern PyQt5-based desktop application with real-time web search, contextual response generation, and a user-friendly graphical interface.',
+      'Engineered F.R.I.D.A.Y. as a dual-mode system pairing a PyQt5 Neural HUD & Flask Mobile Remote with the real-time Skydive Live Desktop overlay for supervised Windows control.',
+      'Built a persistent single COM STA Windows UI Automation worker paired with RapidOCR coordinate grounding, UTF-16LE SendInput automation, and multi-point canvas draw_strokes execution.',
+      'Integrated bidirectional 16 kHz / 24 kHz audio streaming with echo-isolated voice barge-in alongside offline local GGUF inference tuned for 4 GB VRAM and explicit Observe / Assist / Live safety guardrails.',
     ],
     features: [
-      'Voice Assistant with STT/TTS',
-      'Real-time web search',
-      'Self-extensible architecture',
-      'Computer vision functionalities',
+      'Real-time Gemini Live voice & diff-gated screen streaming (Observe / Assist / Live modes)',
+      'Offline local Qwen3.5-4B & GUI-Owl-1.5-2B GGUF + isolated faster-whisper STT',
+      'English & Romanized Hinglish voice intelligence with instant F8 / double-Esc halt',
+      'YOLOv8 object tracking, InsightFace 512-d biometrics, SQLite local memory & NASA/OSRM telemetry',
     ],
     metrics: [
-      { value: 'Real-time', label: 'Processing' },
-      { value: 'Self', label: 'Extensible' },
+      { value: '5', label: 'AI Engines (Auto · Gemini · Offline · OpenAI · Groq)' },
+      { value: '22–28', label: 'FPS local desktop capture preview (internal test)' },
+      { value: '4 GB', label: 'VRAM Vulkan auto-fit optimization' },
+      { value: '<150 ms', label: 'F8 / Esc×2 emergency halt' },
     ],
-    github: 'https://github.com/joshibhai13',
-    palette: crimson,
-    motif: 'shield',
+    github: 'https://github.com/joshibhai13/F.R.I.D.A.Y',
+    palette: cyanCore,
+    motif: 'friday',
   },
   {
     id: 'gavedu',
@@ -191,7 +204,7 @@ export const achievements: Achievement[] = [
     org: 'BCI / Neurotech',
     detail: 'Neurotechnology & Brain-Computer Interfaces (BCI) — EEG Signal Processing & Transcription.',
     laurel: 'Research',
-  }
+  },
 ];
 
 export type Certification = { issuer: string; name: string; link: string };
@@ -222,7 +235,7 @@ export const skillCategories: SkillCategory[] = [
   {
     id: 'aiml',
     title: 'AI / ML',
-    subtitle: 'Intelligence & Models',
+    subtitle: 'Intelligence & Vision',
     skills: [
       { name: 'LLMs', mono: 'Ll' },
       { name: 'RAG', mono: 'Ra' },
@@ -234,13 +247,14 @@ export const skillCategories: SkillCategory[] = [
   {
     id: 'fullstack',
     title: 'Full Stack',
-    subtitle: 'Web Development',
+    subtitle: 'Web & Desktop',
     skills: [
       { name: 'React', mono: 'Re' },
       { name: 'Node.js', mono: 'No' },
       { name: 'Express', mono: 'Ex' },
       { name: 'MongoDB', mono: 'Mg' },
       { name: 'REST APIs', mono: 'Ap' },
+      { name: 'PyQt5 / Flask', mono: 'Qt' },
     ],
   },
   {
@@ -258,10 +272,13 @@ export const skillCategories: SkillCategory[] = [
 ];
 
 export const skillEvidence: Record<string, string[]> = {
-  'Python': ['Self-Building AI Assistant', 'Home Automation & Drone Nav'],
-  'React': ['Gavedu Platform', 'Parking Management System'],
-  'Figma': ['Gavedu Platform UI', 'AI-Driven Automation Platform UI'],
-  'LLMs': ['System Analyst at Foiwe', 'Self-Building AI Assistant'],
+  Python: ['F.R.I.D.A.Y. Multimodal AI', 'Bhumitat Automation & Selenium'],
+  LLMs: ['F.R.I.D.A.Y. (Gemini Live · Qwen · Groq)', 'System Analyst at Foiwe'],
+  'Computer Vision': ['F.R.I.D.A.Y. (YOLOv8 · InsightFace · RapidOCR)'],
+  React: ['Gavedu Platform UI', 'Parking Management System'],
+  Figma: ['Gavedu Platform UI', 'AI Platform Design System (80+ components)'],
+  'REST APIs': ['F.R.I.D.A.Y. Remote Server & SpaceAPI', 'Parking Management System'],
+  'PyQt5 / Flask': ['F.R.I.D.A.Y. Native HUD & Mobile Command Server'],
 };
 
 export type Episode = {
@@ -286,98 +303,108 @@ export const seasons: Season[] = [
     number: 1,
     title: 'The Foundations',
     period: '2020 — 2023',
-    synopsis: 'Diploma in Information Technology at Sir Bhavsinhji Polytechnic Institute.',
+    synopsis: 'Diploma in Information Technology at Sir Bhavsinhji Polytechnic Institute & early industry work at Bhumitat Technologies.',
     episodes: [
       {
         code: 'S01 E01',
         title: 'The Beginning',
-        description: 'Diploma in Information Technology.',
+        description: 'Diploma in Information Technology & foundational systems programming.',
         tags: ['IT', 'Diploma'],
         runtime: '2020 — 2023',
         palette: ocean,
-      }
+      },
+      {
+        code: 'S01 E02',
+        title: 'First Voice Assistant',
+        description: 'Software Developer at Bhumitat Technologies — enterprise web interfaces, QA automation, and initial Python voice assistant.',
+        tags: ['Python', 'Selenium', 'Voice AI'],
+        runtime: '2022 — 2024',
+        palette: violet,
+      },
     ],
   },
   {
     number: 2,
-    title: 'Entering Tech',
-    period: '2023 — Present',
-    synopsis: 'B.Tech in Computer Science & Design at AD Patel Institute of Technology.',
+    title: 'Entering AI & Product Engineering',
+    period: '2023 — 2026',
+    synopsis: 'B.Tech in Computer Science & Design at AD Patel Institute of Technology — uniting UI architecture with AI systems.',
     episodes: [
       {
         code: 'S02 E01',
-        title: 'The Engineer',
-        description: 'Bachelor of Technology in Computer Science & Design.',
-        tags: ['B.Tech', 'CS & Design'],
-        runtime: 'Oct 2023 — Present',
-        palette: violet,
-      }
+        title: 'Design & Code',
+        description: 'Bachelor of Technology in Computer Science & Design — Gavedu Platform UI and full-stack MERN products.',
+        tags: ['B.Tech', 'CS & Design', 'React'],
+        runtime: '2023 — 2026',
+        palette: amber,
+      },
     ],
   },
   {
     number: 3,
-    title: 'Building Real Products',
-    period: '2026',
-    synopsis: 'Three Originals — an AI platform, a UI/UX platform and a management system.',
+    title: 'F.R.I.D.A.Y. & Live Intelligence',
+    period: '2025 — 2026',
+    synopsis: 'Evolving the Self-Building AI Assistant into F.R.I.D.A.Y. alongside enterprise AI automation at Foiwe Info Global Solutions.',
     episodes: [
       {
         code: 'S03 E01',
-        title: 'The AI Builder',
-        description: 'Self-Building AI Assistant — Voice interactions and self-extensibility.',
-        tags: ['Python', 'NLP', 'LLM'],
-        runtime: '2025',
-        palette: crimson,
+        title: 'F.R.I.D.A.Y.',
+        description: 'Flagship multimodal Windows desktop AI — live screen understanding, voice barge-in, local GGUF models, and supervised UI automation.',
+        tags: ['Python', 'Gemini Live', 'Vision', 'PyQt5'],
+        runtime: '2025 — 2026',
+        palette: cyanCore,
       },
       {
         code: 'S03 E02',
-        title: 'The Architect',
-        description: 'Gavedu Platform UI and Parking Management System.',
-        tags: ['React', 'MongoDB', 'UI/UX'],
-        runtime: '2024',
-        palette: amber,
-      }
+        title: 'The Systems Analyst',
+        description: 'System Analyst (AI & Automation) at Foiwe — building LLM orchestration workflows and an 80+ component design system.',
+        tags: ['LLMs', 'Automation', 'Architecture'],
+        runtime: '2026 — Present',
+        palette: jade,
+      },
     ],
-  }
+  },
 ];
 
 export type TopPick = { label: string; title: string; detail: string; palette: Palette };
 
 export const topPicks: TopPick[] = [
-  { label: 'Primary language', title: 'Python', detail: 'Listed as primary on the resume', palette: amber },
-  { label: 'The AI Original', title: 'AI Assistant', detail: 'Self-extensible architecture', palette: crimson },
+  { label: 'Flagship AI System', title: 'F.R.I.D.A.Y.', detail: 'Voice + Vision + Desktop Control', palette: cyanCore },
+  { label: 'Primary language', title: 'Python', detail: 'Core backend, AI & automation stack', palette: amber },
   { label: 'UI/UX Design', title: 'Gavedu', detail: '10,000+ active users', palette: ocean },
   { label: 'Full Stack', title: 'Parking System', detail: 'Real-time slot tracking', palette: violet },
-  { label: 'Current focus', title: 'System Analyst', detail: 'AI & Automation at Foiwe', palette: jade }
+  { label: 'Current focus', title: 'System Analyst', detail: 'AI & Automation at Foiwe', palette: jade },
 ];
 
 export type IntroSlide = { kicker: string; title: string; lines: string[]; chips?: string[] };
 
 export const introSlides: IntroSlide[] = [
   {
+    kicker: 'Flagship Project',
+    title: 'F.R.I.D.A.Y.',
+    lines: ['Your voice. Your screen. Your AI.', 'Multimodal Windows desktop assistant with Live AI, Vision & local GGUF'],
+    chips: ['Gemini Live', 'Qwen / GUI-Owl', 'Windows UIA', 'YOLOv8'],
+  },
+  {
     kicker: 'Education',
     title: 'B.Tech CS & Design',
-    lines: ['AD Patel Institute of Technology, Gujarat', '2023 — Present'],
-    chips: [''],
+    lines: ['AD Patel Institute of Technology, Gujarat', '2023 — 2026'],
+    chips: ['Computer Science', 'UI/UX Systems'],
   },
   {
-    kicker: 'Skills',
+    kicker: 'Core Stack',
     title: 'Python first.',
-    lines: ['AI, ML, LLMs, Computer Vision', 'React, Node.js, Express, UI/UX Design'],
-    chips: ['Python', 'React', 'Figma', 'Node.js', 'LLMs', 'UI/UX'],
+    lines: ['AI, LLMs, Computer Vision & Desktop Automation', 'React, TypeScript, Node.js, PyQt5 & Figma'],
+    chips: ['Python', 'React', 'Figma', 'Node.js', 'LLMs', 'PyQt5'],
   },
   {
-    kicker: 'Projects',
-    title: 'Three Originals',
-    lines: ['AI Assistant — Self-extensible architecture', 'Gavedu — Blockchain & UI/UX', 'Parking System — MERN Stack'],
+    kicker: 'Three Originals',
+    title: 'Built from Scratch',
+    lines: ['F.R.I.D.A.Y. — Multimodal Desktop AI', 'Gavedu — Blockchain & UI/UX • Parking System — MERN'],
+    chips: ['4 Certifications', 'Foiwe System Analyst'],
   },
-  {
-    kicker: 'Certified',
-    title: 'Certifications',
-    lines: ['Microsoft Azure • Google Cybersecurity • Google UX • Micro1 QA'],
-  }
 ];
 
-export type ProfileId = 'sushmita' | 'recruiter' | 'developer' | 'creative';
+export type ProfileId = 'pruthvi' | 'recruiter' | 'developer' | 'creative';
 export type SectionId = 'about' | 'journey' | 'originals' | 'picks' | 'skills' | 'moments' | 'story';
 
 export const viewerProfiles: {
@@ -388,11 +415,11 @@ export const viewerProfiles: {
   order: SectionId[];
 }[] = [
   {
-    id: 'sushmita',
+    id: 'pruthvi',
     name: 'Pruthvi',
     blurb: 'The full series, in order',
     color: '#e5132b',
-    order: ['about', 'journey', 'originals', 'picks', 'skills', 'moments', 'story'],
+    order: ['originals', 'about', 'journey', 'picks', 'skills', 'moments', 'story'],
   },
   {
     id: 'recruiter',
@@ -404,7 +431,7 @@ export const viewerProfiles: {
   {
     id: 'developer',
     name: 'Developer',
-    blurb: 'Projects, stack & GitHub first',
+    blurb: 'F.R.I.D.A.Y., projects & stack first',
     color: '#46e3a8',
     order: ['originals', 'skills', 'journey', 'moments', 'about', 'picks', 'story'],
   },
@@ -418,11 +445,11 @@ export const viewerProfiles: {
 ];
 
 export const sectionMeta: Record<SectionId, { nav: string; card: string; meta: string; palette: Palette }> = {
-  about: { nav: 'About', card: 'About Me', meta: 'The Pilot • Education & training', palette: violet },
+  about: { nav: 'About', card: 'About Me', meta: 'The Pilot • Background & focus', palette: violet },
   journey: { nav: 'Journey', card: 'My Journey', meta: `${seasons.length} Seasons • ${seasons.reduce((n, s) => n + s.episodes.length, 0)} Episodes`, palette: amber },
-  originals: { nav: 'Originals', card: 'My Projects', meta: `${projects.length} Originals • 2026`, palette: crimson },
-  picks: { nav: 'Top Picks', card: 'Top Picks', meta: 'Top 10 from the resume', palette: jade },
+  originals: { nav: 'Originals', card: 'Flagship & Originals', meta: `${projects.length} Originals · F.R.I.D.A.Y.`, palette: cyanCore },
+  picks: { nav: 'Top Picks', card: 'Top Picks', meta: 'Highlights from the resume', palette: jade },
   skills: { nav: 'Skills', card: 'My Skills', meta: `${skillCategories.length} Categories`, palette: ocean },
-  moments: { nav: 'Moments', card: 'My Achievements', meta: `${achievements.length} Moments • ${certifications.length} Certifications`, palette: crimson },
+  moments: { nav: 'Moments', card: 'My Achievements', meta: `${achievements.length} Moments · ${certifications.length} Certifications`, palette: crimson },
   story: { nav: 'Resume', card: 'The Full Story', meta: 'Resume • View & download', palette: violet },
 };

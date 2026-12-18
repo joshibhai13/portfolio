@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>F.R.I.D.A.Y. Motion Graphics Stage (1920x1080)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #020508;
+      color: #f2f7fc;
+      font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #020508;
+    }
+    canvas#bgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      pointer-events: none;
+    }
+    #layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+    }
+    .mono { font-family: 'Consolas', 'Cascadia Code', monospace; }
+    .glass {
+      background: rgba(8, 17, 30, 0.84);
+      border: 1px solid rgba(56, 232, 255, 0.28);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+    }
+    .caption-bar {
+      position: absolute;
+      left: 50%;
+      bottom: 42px;
+      transform: translateX(-50%);
+      z-index: 30;
+      max-width: 1180px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      background: rgba(3, 8, 14, 0.82);
+      border: 1px solid rgba(56, 232, 255, 0.24);
+      font-size: 23px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: #eaf8ff;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      background: rgba(5, 26, 38, 0.8);
+      color: #8ef6ff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="bgCanvas" width="1920" height="1080"></canvas>
+  <div id="layer"></div>
+  <div id="captionWrap"></div>
+</div>
+
+<script>
+const CUES = [
+  { id: 's1_user', speaker: 'user', start: 0.85, end: 2.45, text: 'USER: Hey Friday, are you there?' },
+  { id: 's1_ai', speaker: 'friday', start: 2.65, end: 5.16, text: 'F.R.I.D.A.Y.: Always. What are we building today?' },
+  { id: 's2_user', speaker: 'user', start: 6.15, end: 10.95, text: 'USER: Open Chrome and search for the latest developments in artificial intelligence.' },
+  { id: 's2_ai', speaker: 'friday', start: 11.2, end: 13.76, text: 'F.R.I.D.A.Y.: Opening Chrome and searching the latest AI developments.' },
+  { id: 's3_user', speaker: 'user', start: 16.15, end: 18.99, text: "USER: Read what's on my screen and summarize it." },
+  { id: 's3_ai', speaker: 'friday', start: 19.25, end: 24.33, text: 'F.R.I.D.A.Y.: Scanning controls via UI Automation and OCR. Summary ready on screen.' },
+  { id: 's4_user1', speaker: 'user', start: 26.08, end: 30.71, text: 'USER: Open Notepad and write a short introduction about artificial intelligence.' },
+  { id: 's4_ai1', speaker: 'friday', start: 30.8, end: 31.92, text: 'F.R.I.D.A.Y.: Opening Notepad now.' },
+  { id: 's4_user2', speaker: 'user', start: 32.02, end: 33.68, text: 'USER [INTERRUPT]: Actually, make it shorter.' },
+  { id: 's4_ai2', speaker: 'friday', start: 33.8, end: 36.57, text: 'F.R.I.D.A.Y.: Understood. Condensing the draft now.' },
+  { id: 's5_user', speaker: 'user', start: 37.15, end: 39.87, text: 'USER: Open Paint and draw a mountain landscape.' },
+  { id: 's5_ai', speaker: 'friday', start: 40.05, end: 42.49, text: 'F.R.I.D.A.Y.: Launching Paint and sketching the mountain landscape now.' },
+  { id: 's6_ai', speaker: 'friday', start: 46.25, end: 56.26, text: 'Beyond automation: Vision, Face Recognition, FLUX, Mobile HUD, Memory, Hinglish & Space Telemetry.' },
+  { id: 's7_ai', speaker: 'friday', start: 57.2, end: 66.51, text: 'Architecture: Gemini Live, Qwen, GUI-Owl, Whisper, PyQt5 & UIA under Observe / Assist / Live modes.' },
+  { id: 's8_ai', speaker: 'friday', start: 67.45, end: 68.35, text: 'F.R.I.D.A.Y.: Ready when you are.' },
+];
+
+window.__CUSTOM_CUES__ = null;
+window.__setCues = function(cues) { window.__CUSTOM_CUES__ = cues; };
+
+const bgCanvas = document.getElementById('bgCanvas');
+const bctx = bgCanvas.getContext('2d');
+const layer = document.getElementById('layer');
+const captionWrap = document.getElementById('captionWrap');
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
+function easeOutCubic(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+const PARTICLES = Array.from({ length: 64 }, (_, i) => ({
+  x: (Math.sin(i * 19.7) * 0.5 + 0.5) * 1920,
+  y: (Math.cos(i * 31.3) * 0.5 + 0.5) * 1080,
+  vx: Math.sin(i * 7.1) * 14,
+  vy: Math.cos(i * 11.3) * 10,
+  r: 1.2 + (i % 4) * 0.7,
+}));
+
+function drawCore(ctx, cx, cy, baseR, t, color, intensity) {
+  const glow = ctx.createRadialGradient(cx, cy, baseR * 0.05, cx, cy, baseR * 1.6);
+  glow.addColorStop(0, `rgba(142, 246, 255, ${0.42 * intensity})`);
+  glow.addColorStop(0.35, `rgba(56, 232, 255, ${0.18 * intensity})`);
+  glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseR * 1.6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer dashed circle
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.25);
+  ctx.strokeStyle = `rgba(56, 232, 255, ${0.32 * intensity})`;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 12]);
+  ctx.beginPath();
+  ctx.arc(0, 0, baseR * 1.05, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Segmented precision ring
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-t * 0.5);
+  ctx.strokeStyle = `rgba(123, 233, 255, ${0.85 * intensity})`;
+  ctx.lineWidth = 3;
+  [[0, 1.4], [1.9, 3.0], [3.6, 4.7], [5.2, 6.0]].forEach(([s, e]) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR * 0.78, s, e);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Inner ticks
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.8);
+  ctx.strokeStyle = `rgba(87, 255, 224, ${0.9 * intensity})`;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, baseR * 0.52, 0.3, 2.7);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, baseR * 0.52, 3.4, 5.8);
+  ctx.stroke();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * baseR * 0.56, Math.sin(a) * baseR * 0.56);
+    ctx.lineTo(Math.cos(a) * baseR * (i % 2 === 0 ? 0.65 : 0.61), Math.sin(a) * baseR * (i % 2 === 0 ? 0.65 : 0.61));
+    ctx.strokeStyle = `rgba(142, 246, 255, ${0.6 * intensity})`;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Nucleus
+  const pulse = 1 + Math.sin(t * 3.8) * 0.08;
+  const nuc = ctx.createRadialGradient(cx, cy, 2, cx, cy, baseR * 0.32 * pulse);
+  nuc.addColorStop(0, '#ffffff');
+  nuc.addColorStop(0.35, color);
+  nuc.addColorStop(0.75, `rgba(56, 232, 255, ${0.28 * intensity})`);
+  nuc.addColorStop(1, 'transparent');
+  ctx.fillStyle = nuc;
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseR * 0.32 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function waveSvg(t, activeSpeaker) {
+  const bars = 16;
+  const active = Boolean(activeSpeaker);
+  const fill = activeSpeaker === 'user' ? '#57ffe0' : '#38e8ff';
+  let rects = '';
+  for (let i = 0; i < bars; i++) {
+    const h = active ? 8 + Math.abs(Math.sin(t * 9.5 + i * 0.72)) * 26 : 5;
+    const y = (38 - h) / 2;
+    rects += `<rect x="${i * 9}" y="${y.toFixed(1)}" width="5" height="${h.toFixed(1)}" rx="2.5" fill="${active ? fill : '#244866'}" />`;
+  }
+  return `<svg width="144" height="38" viewBox="0 0 144 38">${rects}</svg>`;
+}
+
+function floatingHudHtml(t, status, labelText, subText, activeSpeaker, extraHtml = '') {
+  const statusColor = status === 'INTERRUPT' ? '#ff6b81' : status === 'VERIFYING' ? '#46e3a8' : status === 'EXECUTING' ? '#38e8ff' : '#72f9e3';
+  return `
+  <div class="glass" style="position:absolute; right:52px; bottom:96px; width:390px; border-radius:18px; padding:20px 22px; z-index:20;">
+    <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(56,232,255,0.2); padding-bottom:12px;">
+      <span style="font-weight:800; font-size:17px; letter-spacing:0.08em; color:#72f9e3;">⚡ F.R.I.D.A.Y. LIVE</span>
+      <span class="mono" style="font-size:12px; font-weight:700; color:${statusColor}; background:rgba(13,50,58,0.85); border:1px solid ${statusColor}66; padding:4px 12px; border-radius:999px;">${status}</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between; margin:16px 0;">
+      ${waveSvg(t, activeSpeaker)}
+      <span class="mono" style="font-size:12px; color:#8da8c6;">LIVE MODE · AUTO</span>
+    </div>
+    <div style="font-size:16px; font-weight:600; color:#eef8ff; line-height:1.45;">${labelText}</div>
+    <div style="font-size:13px; color:#8da8c6; margin-top:6px;">${subText}</div>
+    ${extraHtml}
+  </div>`;
+}
+
+function desktopShell(bodyHtml, activeApp, cursorPos, clickRing, status, hudLabel, hudSub, t, activeSpeaker, extraHud = '') {
+  const apps = [
+    { id: 'chrome', name: 'Chrome', glyph: '🌐' },
+    { id: 'notepad', name: 'Notepad', glyph: '📝' },
+    { id: 'paint', name: 'Paint', glyph: '🎨' },
+    { id: 'vision', name: 'Vision', glyph: '👁️' },
+  ];
+  const barIcons = apps.map((a) => `
+    <div style="display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:8px;background:${a.id === activeApp ? 'rgba(56,232,255,0.18)' : 'rgba(255,255,255,0.04)'};border-bottom:${a.id === activeApp ? '2px solid #38e8ff' : '2px solid transparent'};font-size:14px;color:${a.id === activeApp ? '#eef8ff' : '#94a3b8'};">
+      <span>${a.glyph}</span><span>${a.name}</span>
+    </div>`).join('');
+
+  return `
+  <div style="position:absolute; inset:0; background:radial-gradient(80% 70% at 32% 30%, rgba(14,74,110,0.35), transparent 65%), #040914;">
+    <div style="position:absolute; top:26px; left:40px; display:flex; align-items:center; gap:12px;">
+      <span class="badge">Scene Preview · Windows 11 Desktop</span>
+    </div>
+    ${bodyHtml}
+    ${floatingHudHtml(t, status, hudLabel, hudSub, activeSpeaker, extraHud)}
+    ${cursorPos ? `
+      <div style="position:absolute; left:${cursorPos.x}px; top:${cursorPos.y}px; z-index:45; pointer-events:none;">
+        ${clickRing ? `<div style="position:absolute;left:-20px;top:-20px;width:44px;height:44px;border-radius:50%;border:3px solid #57ffe0;opacity:0.75;"></div>` : ''}
+        <svg width="28" height="34" viewBox="0 0 20 24" style="filter:drop-shadow(0 4px 10px rgba(0,0,0,0.85))">
+          <path d="M2 2 L2 19 L7 14 L11 22 L14 20.5 L10 13 L17 13 Z" fill="#ffffff" stroke="#082f49" stroke-width="1.6" />
+        </svg>
+      </div>` : ''}
+    <div style="position:absolute; left:0; right:0; bottom:0; height:64px; background:rgba(5,10,20,0.92); border-top:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:space-between; padding:0 36px; z-index:25;">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="width:38px;height:38px;border-radius:8px;background:rgba(56,232,255,0.15);color:#7be9ff;display:flex;align-items:center;justify-content:center;font-size:18px;">❖</div>
+        ${barIcons}
+      </div>
+      <div class="mono" style="font-size:13px; color:#7e8da3;">WIN 11 PRO · MONITOR 1 (1080p)</div>
+    </div>
+  </div>`;
+}
+
+window.__setTime = function(t) {
+  const cues = window.__CUSTOM_CUES__ || CUES;
+  const activeCue = cues.find((c) => t >= c.start && t <= c.end) || null;
+  const activeSpeaker = activeCue ? activeCue.speaker : null;
+
+  // Background particles
+  bctx.clearRect(0, 0, 1920, 1080);
+  bctx.fillStyle = '#020508';
+  bctx.fillRect(0, 0, 1920, 1080);
+
+  const particleAlpha = t < 0.8 ? easeOutCubic(t / 0.8) : 1;
+  for (const p of PARTICLES) {
+    const px = ((p.x + p.vx * t) % 1920 + 1920) % 1920;
+    const py = ((p.y + p.vy * t) % 1080 + 1080) % 1080;
+    bctx.beginPath();
+    bctx.arc(px, py, p.r, 0, Math.PI * 2);
+    bctx.fillStyle = `rgba(56, 232, 255, ${0.24 * particleAlpha})`;
+    bctx.fill();
+  }
+
+  let html = '';
+
+  // SCENE 1: AWAKENING (0 - 6s)
+  if (t < 6.0) {
+    const coreScale = t < 1.2 ? easeOutCubic(t / 1.2) : 1.0;
+    drawCore(bctx, 960, 440, 210 * coreScale, t, '#38e8ff', coreScale);
+    const titleAlpha = t > 3.6 ? easeOutCubic((t - 3.6) / 0.9) : 0;
+    html = `
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:175px;text-align:center;">
+        <div style="margin-bottom:28px;">${waveSvg(t, activeSpeaker)}</div>
+        <div style="opacity:${titleAlpha}; transform:translateY(${(1 - titleAlpha) * 20}px);">
+          <div style="font-size:108px;font-weight:800;letter-spacing:0.12em;line-height:1;color:#f4f8fc;">F.R.I.D.A.Y.</div>
+          <div style="margin-top:12px;font-size:26px;font-weight:500;letter-spacing:0.22em;color:#7be9ff;text-transform:uppercase;">Your voice. Your screen. Your AI.</div>
+        </div>
+      </div>`;
+  }
+  // SCENE 2: VOICE-CONTROLLED DESKTOP (6 - 16s)
+  else if (t < 16.0) {
+    const lt = t - 6.0;
+    const winOpen = lt > 3.6;
+    const queryStr = 'latest developments in artificial intelligence';
+    const typeProg = clamp((lt - 5.0) / 2.2, 0, 1);
+    const typed = queryStr.slice(0, Math.round(queryStr.length * typeProg));
+    const resultsShown = lt > 7.4;
+    const status = lt < 2.6 ? 'LISTENING' : lt < 4.5 ? 'PLANNING' : lt < 8.4 ? 'EXECUTING' : 'VERIFYING';
+
+    let cursor = { x: 1400, y: 800 };
+    let click = false;
+    if (lt < 3.6) {
+      const k = easeInOut(lt / 3.2);
+      cursor = { x: lerp(1400, 195, k), y: lerp(780, 1042, k) };
+      click = lt > 3.2 && lt < 3.55;
+    } else if (lt < 5.0) {
+      const k = easeInOut((lt - 3.6) / 1.1);
+      cursor = { x: lerp(195, 580, k), y: lerp(1042, 238, k) };
+      click = lt > 4.65 && lt < 4.95;
+    } else {
+      cursor = { x: 580 + typed.length * 6, y: 238 };
+    }
+
+    const browserWin = winOpen ? `
+      <div class="glass" style="position:absolute;left:90px;top:92px;width:1310px;height:850px;border-radius:18px;overflow:hidden;background:#0a1220;">
+        <div style="height:48px;background:#131f33;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 20px;">
+          <span style="font-size:15px;font-weight:600;color:#e2e8f0;">Google Chrome — Artificial Intelligence Search</span>
+          <span class="mono" style="font-size:12px;color:#57ffe0;">HWND AUTHORIZED</span>
+        </div>
+        <div style="height:56px;background:#0e1829;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:14px;padding:0 20px;">
+          <span style="color:#94a3b8;">← → ↻</span>
+          <div style="flex:1;height:38px;border-radius:999px;background:#060c15;border:2px solid ${lt >= 4.4 && lt <= 7.6 ? '#57ffe0' : 'rgba(255,255,255,0.12)'};display:flex;align-items:center;padding:0 18px;font-size:15px;color:#e2f6ff;position:relative;">
+            ${typed || 'Search Google or enter URL...'}
+            ${lt >= 4.4 && lt <= 7.6 ? `<span class="mono" style="position:absolute;right:12px;font-size:11px;color:#57ffe0;background:#06232e;padding:2px 8px;border-radius:6px;">UIA: ADDRESS BAR</span>` : ''}
+          </div>
+        </div>
+        <div style="padding:36px 48px;">
+          ${!resultsShown ? `
+            <div style="margin-top:160px;text-align:center;">
+              <div style="font-size:64px;font-weight:800;letter-spacing:0.12em;color:rgba(244,248,252,0.88);">SEARCH</div>
+              <div style="margin:24px auto 0;width:680px;padding:18px 26px;border-radius:999px;border:1px solid rgba(56,232,255,0.35);background:rgba(255,255,255,0.04);text-align:left;font-size:20px;color:#8ef6ff;">
+                ${typed}<span style="color:#57ffe0;">|</span>
+              </div>
+            </div>
+          ` : `
+            <div class="mono" style="font-size:13px;color:#38e8ff;margin-bottom:18px;">LIVE SEARCH RESULTS · "${queryStr.toUpperCase()}"</div>
+            ${[
+              ['Multimodal Native Audio & Vision Agents Reshape Desktop UX', 'ai-journal.org › research › multimodal-2026', 'Real-time streaming agents combine bidirectional PCM voice with compressed screen reasoning and UI Automation.'],
+              ['Efficient 2B–4B Local Vision Language Models for Consumer GPUs', 'ml-systems.dev › gguf-vulkan-quantization', 'Quantized GGUF weights paired with clip vision projectors bring offline desktop intelligence to 4 GB VRAM laptops.'],
+              ['Safety-First Supervision & Prompt-Injection Isolation in OS Agents', 'security-review.org › supervised-desktop-ai', 'Human-in-the-loop approval modes and untrusted-screen delimiters prevent inadvertent system mutations.'],
+            ].map(([title, cite, desc], idx) => `
+              <div style="padding:20px 24px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(56,232,255,${idx === 0 ? 0.36 : 0.14});margin-bottom:16px;">
+                <div class="mono" style="font-size:12px;color:#46e3a8;">${cite}</div>
+                <div style="font-size:22px;font-weight:700;color:#7be9ff;margin-top:4px;">${title}</div>
+                <div style="font-size:16px;color:#cbd5e1;margin-top:8px;line-height:1.45;">${desc}</div>
+              </div>
+            `).join('')}
+          `}
+        </div>
+      </div>` : '';
+
+    html = desktopShell(
+      browserWin,
+      winOpen ? 'chrome' : null,
+      cursor,
+      click,
+      status,
+      winOpen ? (resultsShown ? 'Verified AI research results loaded in Chrome.' : 'Executing search query via UIA + SendInput...') : 'Planning step 1: open_application("chrome")',
+      'Voice → Cognitive Routing → UI Execution',
+      t,
+      activeSpeaker
+    );
+  }
+  // SCENE 3: SCREEN UNDERSTANDING (16 - 26s)
+  else if (t < 26.0) {
+    const lt = t - 16.0;
+    const scanY = lt < 5.0 ? 105 + ((lt / 2.2) % 1) * 780 : null;
+    const showBoxes = lt > 2.2;
+    const showSummary = lt > 4.2;
+
+    const chromeAnalyzed = `
+      <div class="glass" style="position:absolute;left:90px;top:92px;width:1310px;height:850px;border-radius:18px;overflow:hidden;background:#0a1220;">
+        <div style="height:48px;background:#131f33;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 20px;">
+          <span style="font-size:15px;font-weight:600;color:#e2e8f0;">Google Chrome — Artificial Intelligence Search</span>
+          <span class="mono" style="font-size:12px;color:#57ffe0;">MSS CAPTURE + RAPIDOCR ACTIVE</span>
+        </div>
+        <div style="padding:44px 48px;position:relative;">
+          ${[
+            ['Multimodal Native Audio & Vision Agents Reshape Desktop UX', 'OCR BLOCK #01 · CONFIRMED'],
+            ['Efficient 2B–4B Local Vision Language Models for Consumer GPUs', 'UIA HYPERLINK #02 · GROUNDED'],
+            ['Safety-First Supervision & Prompt-Injection Isolation in OS Agents', 'OCR BLOCK #03 · WRAPPED UNTRUSTED'],
+          ].map(([title, tag], i) => `
+            <div style="position:relative;padding:22px 26px;border-radius:14px;background:rgba(255,255,255,0.03);border:${showBoxes ? '2px solid #57ffe0' : '1px solid rgba(255,255,255,0.1)'};margin-bottom:22px;">
+              ${showBoxes ? `<span class="mono" style="position:absolute;top:-13px;left:18px;background:#06232e;border:1px solid #57ffe0;color:#57ffe0;font-size:11px;font-weight:700;padding:2px 10px;border-radius:6px;">${tag}</span>` : ''}
+              <div style="font-size:22px;font-weight:700;color:#8ef6ff;">${title}</div>
+              <div style="font-size:16px;color:#94a3b8;margin-top:8px;">Extracted text analyzed inside UNTRUSTED_DESKTOP_DATA boundary prior to reasoning.</div>
+            </div>`).join('')}
+
+          <div style="display:flex;gap:14px;margin-top:24px;">
+            <span class="badge">Computer Vision</span>
+            <span class="badge">RapidOCR Grounding</span>
+            <span class="badge">Windows UI Automation</span>
+          </div>
+
+          ${showSummary ? `
+            <div class="glass" style="margin-top:24px;padding:24px 28px;border-radius:16px;border:1px solid #57ffe0;background:rgba(5,25,38,0.92);">
+              <div class="mono" style="font-size:12px;font-weight:700;color:#57ffe0;letter-spacing:0.18em;">GENERATED SCREEN SUMMARY</div>
+              <ul style="margin-top:12px;padding-left:20px;font-size:18px;line-height:1.65;color:#eef8ff;">
+                <li>Real-time multimodal desktop agents pair streaming audio with OS control.</li>
+                <li>Quantized 2B–4B GGUF models bring visual planning within 4 GB VRAM budgets.</li>
+                <li>Safety-gated supervision isolates screen text from prompt injection.</li>
+              </ul>
+            </div>` : ''}
+        </div>
+        ${scanY ? `<div style="position:absolute;left:0;right:0;top:${scanY}px;height:4px;background:linear-gradient(90deg,transparent,#57ffe0,transparent);box-shadow:0 0 28px #57ffe0;"></div>` : ''}
+      </div>`;
+
+    html = desktopShell(
+      chromeAnalyzed,
+      'chrome',
+      null,
+      false,
+      showSummary ? 'VERIFYING' : 'OBSERVING',
+      showSummary ? 'Summary complete: 3 key AI architecture trends extracted from Chrome.' : 'Scanning active Chrome frame with UIA + RapidOCR...',
+      '0.35 FPS Diff-Gated Frame + Untrusted Screen Wrapper',
+      t,
+      activeSpeaker
+    );
+  }
+  // SCENE 4: MULTI-STEP AUTOMATION & CONVERSATIONAL STEERING (26 - 37s)
+  else if (t < 37.0) {
+    const lt = t - 26.0;
+    const notepadOpen = lt > 2.2;
+    const interrupted = lt >= 6.02;
+    const cleared = lt >= 7.80;
+
+    const fullDraft = 'Artificial Intelligence enables software systems to reason over natural language, analyze visual interfaces, and automate structured multi-step workflows across everyday desktop applications.';
+    const shortDraft = 'Artificial Intelligence pairs natural language understanding with visual reasoning to automate desktop workflows safely.';
+
+    let visibleText = '';
+    if (notepadOpen && !interrupted) {
+      const p = clamp((lt - 2.7) / 3.0, 0, 1);
+      visibleText = fullDraft.slice(0, Math.round(fullDraft.length * p));
+    } else if (interrupted && !cleared) {
+      visibleText = fullDraft.slice(0, Math.round(fullDraft.length * 0.92));
+    } else if (cleared) {
+      const p = clamp((lt - 7.85) / 2.0, 0, 1);
+      visibleText = shortDraft.slice(0, Math.round(shortDraft.length * p));
+    }
+
+    const notepadWin = notepadOpen ? `
+      <div class="glass" style="position:absolute;left:130px;top:110px;width:1240px;height:780px;border-radius:18px;overflow:hidden;background:#080e17;">
+        <div style="height:48px;background:#111a29;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 22px;">
+          <span style="font-size:15px;font-weight:600;color:#e2e8f0;">Untitled — Notepad</span>
+          <span class="mono" style="font-size:12px;color:${interrupted ? '#ff6b81' : '#57ffe0'};">${interrupted ? 'TASK STEERING: "MAKE IT SHORTER"' : 'UIA DOCUMENT · UTF-16LE SENDINPUT'}</span>
+        </div>
+        <div style="padding:44px 52px;font-size:28px;line-height:1.65;color:#eef8ff;font-family:'Consolas',monospace;">
+          <div style="margin-bottom:20px;font-size:16px;color:#38e8ff;">${interrupted && !cleared ? '[CTRL+A SELECTED FOR CONDENSE]' : 'Introduction to Artificial Intelligence'}</div>
+          <span style="${interrupted && !cleared ? 'background:rgba(56,232,255,0.28);padding:4px 8px;border-radius:6px;' : ''}">${visibleText}</span><span style="color:#38e8ff;">|</span>
+        </div>
+      </div>` : '';
+
+    html = desktopShell(
+      notepadWin,
+      notepadOpen ? 'notepad' : null,
+      notepadOpen ? { x: 640, y: 360 } : { x: 265, y: 1042 },
+      !notepadOpen && lt > 1.8,
+      interrupted ? (lt < 7.5 ? 'INTERRUPT' : 'EXECUTING') : (notepadOpen ? 'EXECUTING' : 'PLANNING'),
+      interrupted ? 'Interruption handled cleanly — condensing draft in place.' : 'Opening Notepad & composing introduction...',
+      'Conversational Task Steering · Echo-Isolated Barge-In',
+      t,
+      activeSpeaker
+    );
+  }
+  // SCENE 5: CREATIVE AUTOMATION IN PAINT (37 - 46s)
+  else if (t < 46.0) {
+    const lt = t - 37.0;
+    const paintOpen = lt > 2.2;
+    const drawProg = clamp((lt - 3.2) / 5.1, 0, 1);
+
+    const strokes = [
+      { d: 'M 40 380 L 190 210 L 330 290 L 490 150 L 650 310 L 820 220 L 920 380 Z', color: '#38bdf8', fill: 'rgba(14,116,144,0.24)', w: 4 },
+      { d: 'M 110 420 L 310 130 L 470 320 L 630 105 L 840 420 Z', color: '#7be9ff', fill: 'rgba(56,232,255,0.16)', w: 5 },
+      { d: 'M 630 105 L 585 190 L 642 175 L 680 202 Z', color: '#ffffff', fill: 'rgba(224,250,255,0.75)', w: 3 },
+      { d: 'M 790 108 A 42 42 0 1 1 789.8 107.8', color: '#fbbf24', fill: 'rgba(251,191,36,0.25)', w: 4 },
+      { d: 'M 110 420 L 135 350 L 160 420 M 180 420 L 208 335 L 236 420 M 740 420 L 768 340 L 796 420 M 812 420 L 836 355 L 860 420', color: '#34d399', fill: 'none', w: 4.5 },
+      { d: 'M 60 455 H 900 M 180 485 H 780 M 280 515 H 680', color: '#57ffe0', fill: 'none', w: 4 },
+    ];
+    const shownCount = Math.floor(drawProg * strokes.length + 0.25);
+
+    const paintPaths = strokes.slice(0, clamp(shownCount, 0, strokes.length)).map((s) =>
+      `<path d="${s.d}" stroke="${s.color}" fill="${s.fill}" stroke-width="${s.w}" stroke-linecap="round" stroke-linejoin="round" />`
+    ).join('');
+
+    const curPt = paintOpen ? { x: 240 + Math.sin(lt * 2.1) * 320 + 300, y: 390 + Math.cos(lt * 2.8) * 90 } : { x: 345, y: 1042 };
+
+    const paintWin = paintOpen ? `
+      <div class="glass" style="position:absolute;left:110px;top:96px;width:1280px;height:830px;border-radius:18px;overflow:hidden;background:#08101c;">
+        <div style="height:48px;background:#132033;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 22px;">
+          <span style="font-size:15px;font-weight:600;color:#e2e8f0;">mountain_landscape.png — Paint</span>
+          <span class="mono" style="font-size:12px;color:#57ffe0;">DRAW_STROKES · 0..1000 NORMALIZED GRID</span>
+        </div>
+        <div style="height:50px;background:#0e1726;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:16px;padding:0 24px;font-size:14px;color:#94a3b8;">
+          <span style="background:rgba(56,232,255,0.2);color:#8ef6ff;padding:4px 14px;border-radius:6px;font-weight:700;">Brush Active</span>
+          <span>Shapes</span><span>Colors</span>
+          <span class="mono" style="margin-left:auto;color:#7be9ff;">${Math.min(shownCount, strokes.length)}/${strokes.length} Vector Strokes</span>
+        </div>
+        <div style="padding:32px 48px;">
+          <svg viewBox="0 0 960 560" style="width:100%;height:650px;background:linear-gradient(180deg,#051424 0%,#082034 72%,#030d19 100%);border-radius:12px;border:1px solid rgba(56,232,255,0.2);">
+            <path d="M0 140 H960 M0 280 H960 M0 420 H960 M240 0 V560 M480 0 V560 M720 0 V560" stroke="rgba(56,232,255,0.07)" stroke-width="1" />
+            ${paintPaths}
+          </svg>
+        </div>
+      </div>` : '';
+
+    html = desktopShell(
+      paintWin,
+      paintOpen ? 'paint' : null,
+      curPt,
+      paintOpen && drawProg > 0 && drawProg < 0.95,
+      drawProg >= 0.95 ? 'VERIFYING' : 'EXECUTING',
+      drawProg >= 0.95 ? 'Mountain landscape strokes verified on canvas.' : 'Tracing continuous mountain strokes in Paint...',
+      'MSIX Launch + Normalized Stroke Execution',
+      t,
+      activeSpeaker
+    );
+  }
+  // SCENE 6: BEYOND THE DESKTOP MONTAGE (46 - 57s)
+  else if (t < 57.0) {
+    const lt = t - 46.0;
+    const cards = [
+      { k: 'COMPUTER VISION', v: 'YOLOv8 Object Tracking', d: 'Synthetic Studio ID #01 · Person, Laptop, Display · 127.0.0.1:5005 Stream' },
+      { k: 'BIOMETRICS', v: 'InsightFace Recognition', d: 'Buffalo_L 512-d ArcFace · On-the-fly "learn face" enrollment (Synthetic ID: Alex R.)' },
+      { k: 'GENERATIVE AI', v: 'Concurrent FLUX Synthesis', d: 'ThreadPoolExecutor dual-variant generation via Pollinations + SDXL fallback' },
+      { k: 'MOBILE REMOTE', v: 'Flask Web HUD (:5000)', d: 'Bearer REMOTE_TOKEN auth · Mobile GPS beacon & remote YOLOv8 scanner' },
+      { k: 'PERSONAL MEMORY', v: 'SQLite Fact & Checklist DB', d: 'FridayMemory.sqlite3 · Explicit commands with credential pattern rejection' },
+      { k: 'BILINGUAL VOICE', v: 'English + Hinglish Flow', d: 'Groq Whisper + Devanagari transliterator: "Kaise ho Friday?" → "Sab set hai!"' },
+      { k: 'SYSTEM & MEDIA', v: 'OS Controls & Music', d: 'AppOpener lifecycle, volume/brightness, screenshots & YouTube stream launch' },
+      { k: 'SPACE TELEMETRY', v: 'NASA · JWST · ISS · NeoWs', d: 'Daily NASA APOD wallpaper, Mars Rover imagery & <500 km ISS alerts' },
+    ];
+    const activeIdx = Math.min(cards.length - 1, Math.floor((lt / 11.0) * cards.length));
+
+    html = `
+      <div style="position:absolute;inset:0;padding:68px 86px;display:flex;flex-direction:column;justify-content:center;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:34px;">
+          <div>
+            <span class="badge">Scene 06 · Multimodal Ecosystem</span>
+            <h2 style="font-size:64px;font-weight:800;margin-top:14px;letter-spacing:0.02em;">Beyond Desktop Automation</h2>
+          </div>
+          <div>${waveSvg(t, activeSpeaker)}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px;">
+          ${cards.map((c, idx) => {
+            const lit = idx <= activeIdx;
+            const current = idx === activeIdx;
+            return `
+              <div class="glass" style="padding:26px;border-radius:18px;border:1px solid ${current ? '#57ffe0' : lit ? 'rgba(56,232,255,0.34)' : 'rgba(255,255,255,0.08)'};opacity:${lit ? 1 : 0.42};background:${current ? 'rgba(8,34,50,0.92)' : 'rgba(6,13,24,0.85)'};">
+                <div class="mono" style="font-size:12px;font-weight:700;color:${current ? '#57ffe0' : '#38e8ff'};letter-spacing:0.16em;">${c.k}</div>
+                <div style="font-size:24px;font-weight:700;color:#eef8ff;margin-top:10px;">${c.v}</div>
+                <div style="font-size:15px;color:#94a3b8;margin-top:12px;line-height:1.5;">${c.d}</div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+  // SCENE 7: ENGINEERING INTELLIGENCE (57 - 67s)
+  else if (t < 67.0) {
+    const lt = t - 57.0;
+    const steps = ['Voice Input', 'Speech Recognition', 'AI Reasoning', 'Screen Understanding', 'Action Execution', 'Verification'];
+    const litCount = Math.min(steps.length, Math.floor((lt / 5.5) * steps.length) + 1);
+    const engines = ['Gemini Live', 'GUI-Owl', 'Qwen', 'Whisper', 'Python', 'PyQt5', 'Windows UI Automation'];
+
+    html = `
+      <div style="position:absolute;inset:0;padding:74px 96px;display:flex;flex-direction:column;justify-content:center;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:44px;">
+          <div>
+            <span class="badge">Scene 07 · System Engineering</span>
+            <h2 style="font-size:66px;font-weight:800;margin-top:14px;">Engineering Intelligence</h2>
+          </div>
+          <div>${waveSvg(t, activeSpeaker)}</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-bottom:42px;">
+          ${steps.map((s, i) => `
+            <div class="glass" style="padding:26px 20px;border-radius:16px;text-align:center;border:1px solid ${i < litCount ? '#38e8ff' : 'rgba(255,255,255,0.1)'};background:${i === litCount - 1 ? 'rgba(9,42,60,0.92)' : 'rgba(5,12,22,0.85)'};opacity:${i < litCount ? 1 : 0.45};">
+              <div class="mono" style="font-size:13px;color:#57ffe0;font-weight:700;">0${i + 1}</div>
+              <div style="font-size:20px;font-weight:700;margin-top:10px;color:#f1f5f9;">${s}</div>
+            </div>`).join('')}
+        </div>
+
+        <div class="glass" style="padding:28px 34px;border-radius:18px;margin-bottom:26px;">
+          <div class="mono" style="font-size:13px;color:#7be9ff;letter-spacing:0.18em;margin-bottom:16px;">CLOUD &amp; OFFLINE AI ENGINE MATRIX (4 GB VRAM TUNED)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;">
+            ${engines.map((e) => `<span style="padding:10px 22px;border-radius:999px;background:rgba(56,232,255,0.12);border:1px solid rgba(56,232,255,0.38);font-size:19px;font-weight:600;color:#e6fbff;">${e}</span>`).join('')}
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+          ${[
+            ['OBSERVE MODE', 'Read-only viewport capture & inspection'],
+            ['ASSIST MODE', 'Explicit confirmation before each step'],
+            ['LIVE MODE', 'Hands-free safe flow + sensitive prompts'],
+            ['F8 / ESC ×2', 'Sub-150ms global interrupt & barge-in'],
+          ].map(([k, d]) => `
+            <div class="glass" style="padding:18px 22px;border-radius:14px;border-color:rgba(87,255,224,0.32);">
+              <div class="mono" style="font-size:14px;font-weight:700;color:#57ffe0;">${k}</div>
+              <div style="font-size:14px;color:#cbd5e1;margin-top:6px;">${d}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+  // SCENE 8: CLOSING (67 - 75s)
+  else {
+    const lt = t - 67.0;
+    const textFade = easeOutCubic(clamp((lt - 1.5) / 1.1, 0, 1));
+    drawCore(bctx, 960, 340, 175, t, '#38e8ff', 1.0);
+    html = `
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:135px;text-align:center;">
+        <div style="margin-bottom:24px;">${waveSvg(t, activeSpeaker)}</div>
+        <div style="opacity:${textFade};">
+          <div style="font-size:96px;font-weight:800;letter-spacing:0.14em;line-height:1;color:#f4f8fc;">F.R.I.D.A.Y.</div>
+          <div style="margin-top:14px;font-size:28px;font-weight:500;color:#e2e8f0;">Built by Pruthvi Joshi.</div>
+          <div style="margin-top:14px;font-size:19px;letter-spacing:0.22em;color:#7be9ff;text-transform:uppercase;">Artificial Intelligence • Computer Vision • Desktop Automation</div>
+          <div style="margin-top:34px;display:inline-flex;align-items:center;gap:12px;padding:14px 32px;border-radius:999px;background:#38e8ff;color:#020912;font-weight:800;font-size:20px;">
+            Try Interactive Demo →
+          </div>
+        </div>
+      </div>`;
+  }
+
+  layer.innerHTML = html;
+  captionWrap.innerHTML = activeCue
+    ? `<div class="caption-bar">${activeCue.text}</div>`
+    : '';
+};
+
+// Render poster mode cleanly if URL has ?poster=1
+if (new URLSearchParams(location.search).get('poster') === '1') {
+  window.__setTime(4.9);
+  captionWrap.innerHTML = '';
+} else {
+  window.__setTime(0.0);
+}
+</script>
+</body>
+</html>

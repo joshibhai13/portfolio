@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { viewerProfiles, type ProfileId, type Project, type SectionId } from './data/portfolio';
+import type { FridayTargetSection } from './data/fridayData';
 import { SmoothScrollProvider, useSmoothScroll } from './hooks/smoothScroll';
 import CustomCursor from './components/CustomCursor';
 import OpeningSequence from './components/OpeningSequence';
@@ -19,18 +20,45 @@ import ResumeSection from './components/ResumeViewer';
 import FinalCTA from './components/FinalCTA';
 import { EASE } from './components/fx';
 
-// Overlays are only needed on demand — split them out of the first load.
+// Overlays and dedicated F.R.I.D.A.Y. showcase are lazily loaded.
 const PlayIntro = lazy(() => import('./components/PlayIntro'));
 const ProjectModal = lazy(() => import('./components/ProjectModal'));
 const ResumeModal = lazy(() => import('./components/ResumeModal'));
+const FridayShowcase = lazy(() => import('./friday/FridayShowcase'));
 
 type Stage = 'opening' | 'profiles' | 'home';
+type RouteView = { page: 'series' } | { page: 'friday'; section: FridayTargetSection };
 
-const STORAGE_KEY = 'sushmita-series-profile';
+const STORAGE_KEY = 'pruthvi-series-profile';
+const VALID_FRIDAY_SECTIONS: FridayTargetSection[] = ['overview', 'trailer', 'simulator', 'architecture', 'features'];
+
+function parseRouteFromUrl(): RouteView {
+  try {
+    const hash = window.location.hash.toLowerCase();
+    const search = new URLSearchParams(window.location.search);
+    const path = window.location.pathname.toLowerCase();
+
+    if (hash.startsWith('#/friday') || hash.startsWith('#friday') || path.endsWith('/friday') || path.endsWith('/friday/') || search.get('project') === 'friday') {
+      const parts = hash.split('#').filter(Boolean);
+      const maybeSec = parts[parts.length - 1] as FridayTargetSection;
+      const querySec = search.get('section') as FridayTargetSection;
+      const sec = VALID_FRIDAY_SECTIONS.includes(maybeSec)
+        ? maybeSec
+        : VALID_FRIDAY_SECTIONS.includes(querySec)
+          ? querySec
+          : 'overview';
+      return { page: 'friday', section: sec };
+    }
+  } catch {
+    /* ignore malformed URLs */
+  }
+  return { page: 'series' };
+}
 
 function readStoredProfile(): ProfileId | null {
   try {
-    const v = sessionStorage.getItem(STORAGE_KEY);
+    const v = sessionStorage.getItem(STORAGE_KEY) || sessionStorage.getItem('sushmita-series-profile');
+    if (v === 'sushmita') return 'pruthvi';
     return viewerProfiles.some((p) => p.id === v) ? (v as ProfileId) : null;
   } catch {
     return null;
@@ -46,22 +74,58 @@ export default function App() {
 }
 
 function Series() {
+  const [route, setRoute] = useState<RouteView>(parseRouteFromUrl);
   const stored = readStoredProfile();
-  const [stage, setStage] = useState<Stage>(stored ? 'home' : 'opening');
-  const [profileId, setProfileId] = useState<ProfileId>(stored ?? 'sushmita');
+  // Opening skips cleanly when visiting the shareable F.R.I.D.A.Y. URL directly.
+  const [stage, setStage] = useState<Stage>(() => (route.page === 'friday' || stored ? 'home' : 'opening'));
+  const [profileId, setProfileId] = useState<ProfileId>(stored ?? 'pruthvi');
   const [playing, setPlaying] = useState(false);
   const [project, setProject] = useState<Project | null>(null);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const { scrollTo, lock, unlock } = useSmoothScroll();
 
-  const order = viewerProfiles.find((p) => p.id === profileId)!.order;
+  const order = (viewerProfiles.find((p) => p.id === profileId) ?? viewerProfiles[0]).order;
 
   useEffect(() => {
-    if (stage === 'home') return;
+    const onHashOrPop = () => {
+      const next = parseRouteFromUrl();
+      setRoute(next);
+      if (next.page === 'friday') setStage('home');
+    };
+    window.addEventListener('hashchange', onHashOrPop);
+    window.addEventListener('popstate', onHashOrPop);
+    return () => {
+      window.removeEventListener('hashchange', onHashOrPop);
+      window.removeEventListener('popstate', onHashOrPop);
+    };
+  }, []);
+
+  const openFridayShowcase = useCallback((section: FridayTargetSection = 'overview') => {
+    const targetHash = section === 'overview' ? '#/friday' : `#/friday#${section}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(null, '', targetHash);
+    }
+    setStage('home');
+    setRoute({ page: 'friday', section });
+  }, []);
+
+  const backToSeries = useCallback((targetSection?: string) => {
+    if (window.location.hash.includes('friday')) {
+      window.history.pushState(null, '', '#/');
+    }
+    setRoute({ page: 'series' });
+    window.setTimeout(() => {
+      if (targetSection) scrollTo(targetSection, { offset: -64 });
+      else window.scrollTo({ top: 0, behavior: 'auto' });
+    }, 80);
+  }, [scrollTo]);
+
+  useEffect(() => {
+    if (route.page === 'friday' || stage === 'home') return;
     lock();
     return unlock;
-  }, [stage, lock, unlock]);
+  }, [route.page, stage, lock, unlock]);
 
   const pickProfile = useCallback(
     (id: ProfileId) => {
@@ -75,7 +139,7 @@ function Series() {
         window.scrollTo(0, 0);
         setStage('home');
       } else {
-        const p = viewerProfiles.find((v) => v.id === id)!;
+        const p = viewerProfiles.find((v) => v.id === id) ?? viewerProfiles[0];
         setToast(`Now watching as ${p.name} — ${p.blurb.toLowerCase()}`);
         scrollTo(0, { offset: 0 });
       }
@@ -96,12 +160,37 @@ function Series() {
   const sections: Record<SectionId, ReactNode> = {
     about: <About />,
     journey: <Seasons />,
-    originals: <Originals onOpen={setProject} />,
+    originals: <Originals onOpen={setProject} onOpenFriday={openFridayShowcase} />,
     picks: <TopPicks />,
     skills: <Skills />,
     moments: <Achievements />,
     story: <ResumeSection onView={() => setResumeOpen(true)} />,
   };
+
+  if (route.page === 'friday') {
+    return (
+      <div className="min-h-screen bg-[#020508] text-bone">
+        <CustomCursor />
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#020508] px-4 text-center">
+              <div className="h-12 w-12 animate-pulse rounded-full border border-[#38e8ff]/60 bg-[#38e8ff]/15 shadow-[0_0_40px_rgba(56,232,255,0.45)]" />
+              <p className="font-mono text-xs tracking-[0.28em] text-[#7be9ff]">INITIALIZING F.R.I.D.A.Y. EXPERIENCE...</p>
+            </div>
+          }
+        >
+          <FridayShowcase
+            initialSection={route.section}
+            onBack={() => backToSeries('#originals')}
+            onViewResume={() => setResumeOpen(true)}
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AnimatePresence>{resumeOpen && <ResumeModal key="resume" onClose={closeResume} />}</AnimatePresence>
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <LayoutGroup>
@@ -115,9 +204,9 @@ function Series() {
 
       {stage === 'home' && (
         <motion.div initial={{ opacity: 0, scale: 1.03, filter: 'blur(10px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} transition={{ duration: 1, ease: EASE }}>
-          <Navbar order={order} profileId={profileId} onSwitch={pickProfile} />
+          <Navbar order={order} profileId={profileId} onSwitch={pickProfile} onOpenFriday={openFridayShowcase} />
           <main>
-            <Hero key={`hero-${profileId}`} onPlay={() => setPlaying(true)} onResume={() => setResumeOpen(true)} profileId={profileId} />
+            <Hero key={`hero-${profileId}`} onPlay={() => setPlaying(true)} onResume={() => setResumeOpen(true)} onOpenFriday={openFridayShowcase} profileId={profileId} />
             <ContinueWatching order={order} />
             {order.map((id) => (
               <Scene key={id} id={id} className={id === 'originals' ? '!py-0 sm:!py-0' : ''}>
@@ -131,7 +220,17 @@ function Series() {
 
       <Suspense fallback={null}>
         <AnimatePresence>{playing && <PlayIntro key="intro" onClose={closeIntro} />}</AnimatePresence>
-        <AnimatePresence>{project && <ProjectModal key="project" project={project} onClose={closeProject} onSwitch={setProject} />}</AnimatePresence>
+        <AnimatePresence>
+          {project && (
+            <ProjectModal
+              key="project"
+              project={project}
+              onClose={closeProject}
+              onSwitch={setProject}
+              onOpenFriday={openFridayShowcase}
+            />
+          )}
+        </AnimatePresence>
         <AnimatePresence>{resumeOpen && <ResumeModal key="resume" onClose={closeResume} />}</AnimatePresence>
       </Suspense>
 
